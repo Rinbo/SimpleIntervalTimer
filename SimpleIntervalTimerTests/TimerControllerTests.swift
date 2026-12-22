@@ -171,3 +171,48 @@ final class TimerControllerTests: XCTestCase {
         XCTAssertTrue(liveActivityMock.endCalled, "Live activity should end on reset")
     }
 }
+
+final class SettingsModelTests: XCTestCase {
+    private let suiteName = "SettingsModelTests"
+    private var defaults: UserDefaults!
+    
+    override func setUp() {
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+    
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+    
+    func testLoadWithoutSavedSettingsUsesDefaults() {
+        let loaded = SettingsModel.load(from: defaults)
+        
+        XCTAssertEqual(loaded.numberOfRounds, SettingsModel.DEFAULT_NUMBER_OF_ROUNDS)
+        XCTAssertEqual(loaded.roundDuration, SettingsModel.DEFAULT_ROUND_DURATION)
+        XCTAssertEqual(loaded.restDuration, SettingsModel.DEFAULT_REST_DURATION)
+        XCTAssertEqual(loaded.warningDuration, SettingsModel.DEFAULT_WARNING_DURATION)
+    }
+    
+    func testSavedSettingsAreRemembered() {
+        assertRemembered(rounds: 7, round: 600, rest: 30, warning: 30)
+    }
+    
+    func testNoRestAndAlertOffAreRemembered() {
+        assertRemembered(rounds: 1, round: 1200, rest: 0, warning: 0)
+    }
+    
+    private func assertRemembered(rounds: Int, round: Int, rest: Int, warning: Int) {
+        SettingsModel(numberOfRounds: rounds,
+                      roundDuration: .seconds(round),
+                      restDuration: .seconds(rest),
+                      warningDuration: .seconds(warning)).save(to: defaults)
+        
+        let loaded = SettingsModel.load(from: defaults)
+        
+        XCTAssertEqual(loaded.numberOfRounds, rounds)
+        XCTAssertEqual(loaded.roundDuration, .seconds(round))
+        XCTAssertEqual(loaded.restDuration, .seconds(rest))
+        XCTAssertEqual(loaded.warningDuration, .seconds(warning))
+    }
+}
